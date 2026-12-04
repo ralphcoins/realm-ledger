@@ -2,7 +2,6 @@ package realmledger
 
 import (
 	"errors"
-	"strconv"
 	"strings"
 )
 
@@ -14,15 +13,28 @@ type notice struct {
 }
 
 type project struct {
-	name    string
-	owner   address
-	retired bool
-	notices []notice
+	name        string
+	owner       address
+	retired     bool
+	replacement int
+	notices     []notice
 }
 
 var projects []project
 
 const baseURL = "/r/g1yp70lryjytgqsn42fqq6d92l0p3l2lh43kqh5e/realmledger"
+
+func validLink(s string, max int, prefix string) bool {
+	if len(s) <= len(prefix) || len(s) > max || !strings.HasPrefix(s, prefix) {
+		return false
+	}
+	for _, c := range s {
+		if !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || strings.ContainsRune("-._~:/?#@!$&'*+,;=%", c)) {
+			return false
+		}
+	}
+	return true
+}
 
 func validText(s string, max int) bool {
 	if len(s) == 0 || len(s) > max {
@@ -61,7 +73,7 @@ func Publish(cur realm, id int, version, path, source, note string) error {
 	if p.owner != cur.Previous().Address() || p.retired {
 		return errors.New("not the active project owner")
 	}
-	if len(p.notices) >= 50 || !validText(version, 40) || !validText(path, 160) || !strings.HasPrefix(path, "gno.land/r/") || !validText(source, 200) || !strings.HasPrefix(source, "https://") || !validText(note, 280) {
+	if len(p.notices) >= 50 || !validText(version, 40) || !validLink(path, 160, "gno.land/r/") || !validLink(source, 200, "https://") || !validText(note, 280) {
 		return errors.New("invalid notice or project is full")
 	}
 	for _, n := range p.notices {
@@ -85,51 +97,15 @@ func Retire(cur realm, id int) error {
 	return nil
 }
 
-func Render(path string) string {
-	header := "# Realm Ledger\n\nPublisher claims are self-reported, not verified. Check addresses and code before trusting a notice.\n\n"
-	if strings.HasPrefix(path, "project/") {
-		id, err := strconv.Atoi(strings.TrimPrefix(path, "project/"))
-		if err != nil || id < 1 || id > len(projects) {
-			return header + "Project not found."
-		}
-		p := projects[id-1]
-		out := header + "## `" + p.name + "`\n\nPublisher: `" + p.owner.String() + "`\n\n"
-		if p.retired {
-			out += "**Retired:** no further notices can be published.\n\n"
-		}
-		if len(p.notices) == 0 {
-			return out + "No notices yet."
-		}
-		for i := len(p.notices) - 1; i >= 0; i-- {
-			n := p.notices[i]
-			out += "### `" + n.version + "`\n\nRealm: `" + n.path + "`\n\nSource: `" + n.source + "`\n\nNote: `" + n.note + "`\n\n"
-		}
-		return out
+func Replace(cur realm, id, replacement int) error {
+	if !cur.Previous().IsUserCall() || id < 1 || id > len(projects) || replacement <= id || replacement > len(projects) {
+		return errors.New("invalid project or replacement")
 	}
-	page := 0
-	if path != "" {
-		var err error
-		page, err = strconv.Atoi(path)
-		if err != nil || page < 0 || page > 49 {
-			return header + "Page not found."
-		}
+	p := &projects[id-1]
+	next := &projects[replacement-1]
+	if p.owner != cur.Previous().Address() || next.owner != p.owner || !p.retired || next.retired || p.replacement != 0 {
+		return errors.New("replacement requires the same owner, a retired project and an active successor")
 	}
-	out := header + "Projects, 10 per page.\n\n"
-	start := page * 10
-	for i := start; i < len(projects) && i < start+10; i++ {
-		p := projects[i]
-		id := strconv.Itoa(i + 1)
-		out += "- [Project " + id + "](" + baseURL + ":project/" + id + ") `" + p.name + "` by `" + p.owner.String() + "`"
-		if p.retired {
-			out += " (retired)"
-		}
-		out += "\n"
-	}
-	if page > 0 {
-		out += "\n[Previous page](" + baseURL + ":" + strconv.Itoa(page-1) + ") "
-	}
-	if start+10 < len(projects) {
-		out += "\n[Next page](" + baseURL + ":" + strconv.Itoa(page+1) + ")"
-	}
-	return out
+	p.replacement = replacement
+	return nil
 }
