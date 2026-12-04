@@ -49,7 +49,7 @@ func Render(path string) string {
 				return out + "Notice not found."
 			}
 			n := p.notices[seq-1]
-			return out + "[← Project history](" + projectURL + ")\n\n### Notice " + strconv.Itoa(seq) + " · `" + n.version + "`\n\n**Realm:** [`" + n.path + "`](https://onyx.testnets.gno.land/r/" + strings.TrimPrefix(n.path, "gno.land/r/") + ")\n\n**Source:** [`" + n.source + "`](" + n.source + ")\n\n**Publisher's note:**\n\n`" + n.note + "`\n\nLinks and content are publisher-supplied; they do not prove ownership or safety."
+			return out + "[← Project history](" + projectURL + ")\n\n### Notice " + strconv.Itoa(seq) + " · `" + n.version + "`\n\n**Realm:** [`" + n.path + "`](/r/" + strings.TrimPrefix(n.path, "gno.land/r/") + ")\n\n**Source:** [`" + n.source + "`](" + n.source + ")\n\n**Publisher's note:**\n\n`" + n.note + "`\n\nLinks and content are publisher-supplied; they do not prove ownership or safety."
 		}
 		page := 0
 		if len(parts) == 3 {

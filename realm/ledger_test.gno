@@ -33,7 +33,7 @@ func TestRegisterReturnsSequentialIDs(cur realm, t *testing.T) {
 func TestRegisterNameValidation(cur realm, t *testing.T) {
 	projects = nil
 	testing.SetRealm(testing.NewUserRealm(alice))
-	for _, name := range []string{"", "   ", strings.Repeat("x", 81), "line\nbreak", "tick`", "café"} {
+	for _, name := range []string{"", "   ", " leading", "trailing ", strings.Repeat("x", 81), "line\nbreak", "tick`", "café"} {
 		name := name
 		uassert.AbortsContains(t, cur, "name must be", func() { Register(cross(cur), name) }, name)
 	}
@@ -119,17 +119,22 @@ func TestPublishFieldValidation(cur realm, t *testing.T) {
 		{"empty version", "", okPath, okSource, "note", "version must be"},
 		{"long version", strings.Repeat("v", 41), okPath, okSource, "note", "version must be"},
 		{"backtick in version", "v`1", okPath, okSource, "note", "version must be"},
+		{"padded version", " v1", okPath, okSource, "note", "version must be"},
+		{"trailing space in version", "v1 ", okPath, okSource, "note", "version must be"},
 		{"path in another namespace", "v1", "gno.land/p/a/b", okSource, "note", "realm path"},
 		{"path with prefix only", "v1", "gno.land/r/", okSource, "note", "realm path"},
 		{"path that closes a link", "v1", "gno.land/r/a/)bad", okSource, "note", "realm path"},
+		{"path with userinfo", "v1", "gno.land/r/a@b", okSource, "note", "realm path"},
 		{"path too long", "v1", "gno.land/r/" + strings.Repeat("x", 150), okSource, "note", "realm path"},
 		{"plain http source", "v1", okPath, "http://example.org", "note", "source must be"},
+		{"source with userinfo look-alike", "v1", okPath, "https://gno.land@evil.example/x", "note", "source must be"},
 		{"source with scheme only", "v1", okPath, "https://", "note", "source must be"},
 		{"source that closes a link", "v1", okPath, "https://a.example/) [bad](https://evil.example", "note", "source must be"},
 		{"source with backslash", "v1", okPath, "https://a.example/\\evil", "note", "source must be"},
 		{"source with newline", "v1", okPath, "https://a.example/\nx", "note", "source must be"},
 		{"source too long", "v1", okPath, "https://" + strings.Repeat("x", 193), "note", "source must be"},
 		{"empty note", "v1", okPath, okSource, "", "note must be"},
+		{"padded note", "v1", okPath, okSource, " note", "note must be"},
 		{"long note", "v1", okPath, okSource, strings.Repeat("n", 281), "note must be"},
 		{"multi-line note", "v1", okPath, okSource, "a\nb", "note must be"},
 		{"backtick in note", "v1", okPath, okSource, "a`b", "note must be"},

@@ -66,9 +66,10 @@ func TestRenderNoticeDetail(cur realm, t *testing.T) {
 	id := Register(cross(cur), "detail")
 	Publish(cross(cur), id, "v1", okPath, okSource, "First release")
 	out := Render("notice/1/1")
-	for _, want := range []string{"First release", "https://onyx.testnets.gno.land/r/example/app", okSource, "do not prove ownership", "Project history", alice.String()} {
+	for _, want := range []string{"First release", "(/r/example/app)", okSource, "do not prove ownership", "Project history", alice.String()} {
 		uassert.True(t, strings.Contains(out, want), "notice page contains "+want)
 	}
+	uassert.False(t, strings.Contains(out, "testnets.gno.land"), "links are relative, not tied to one host")
 }
 
 func TestRenderNotFound(cur realm, t *testing.T) {

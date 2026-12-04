@@ -7,7 +7,7 @@ import (
 )
 
 const (
-	baseURL = "/r/g1yp70lryjytgqsn42fqq6d92l0p3l2lh43kqh5e/realmledger/v1"
+	baseURL = "/r/g1yp70lryjytgqsn42fqq6d92l0p3l2lh43kqh5e/realmledger/v2"
 
 	maxProjects     = 500
 	maxPerPublisher = 20
@@ -38,8 +38,9 @@ type project struct {
 
 var projects []project
 
-// validText accepts printable ASCII without backticks, so publisher text can
-// always be shown inside a Markdown code span.
+// validText accepts printable ASCII without backticks and without leading or
+// trailing spaces, so publisher text can always be shown inside a Markdown code
+// span and two names cannot differ only by padding.
 func validText(s string, max int) bool {
 	if len(s) == 0 || len(s) > max {
 		return false
@@ -49,20 +50,29 @@ func validText(s string, max int) bool {
 			return false
 		}
 	}
-	return strings.TrimSpace(s) != ""
+	return s == strings.TrimSpace(s)
 }
 
-// validLink accepts a URL-safe alphabet that cannot close a Markdown link.
+// validLink accepts a URL-safe alphabet that cannot close a Markdown link or
+// carry userinfo (no parentheses, brackets, spaces, backslashes or '@').
 func validLink(s string, max int, prefix string) bool {
 	if len(s) <= len(prefix) || len(s) > max || !strings.HasPrefix(s, prefix) {
 		return false
 	}
 	for _, c := range s {
-		if !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || strings.ContainsRune("-._~:/?#@!$&'*+,;=%", c)) {
+		if !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || strings.ContainsRune("-._~:/?#!$&'*+,;=%", c)) {
 			return false
 		}
 	}
 	return true
+}
+
+// lookup returns the project with the given ID.
+func lookup(id int) *project {
+	if id < 1 || id > len(projects) {
+		panic("unknown project ID")
+	}
+	return &projects[id-1]
 }
 
 // ownedProject returns the project with the given ID if the transaction
@@ -73,12 +83,8 @@ func ownedProject(id int, prev realm) *project {
 	if !prev.IsUserCall() {
 		panic(errNotUserCall)
 	}
-	who := prev.Address()
-	if id < 1 || id > len(projects) {
-		panic("unknown project ID")
-	}
-	p := &projects[id-1]
-	if p.owner != who {
+	p := lookup(id)
+	if p.owner != prev.Address() {
 		panic("only the publisher of this project may do that")
 	}
 	return p
