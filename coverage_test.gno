@@ -43,6 +43,22 @@ func TestInvalidProjectIds(cur realm, t *testing.T) {
 	}
 }
 
+func TestCrossRealmCallerRejected(cur realm, t *testing.T) {
+	projects = nil
+	testing.SetRealm(testing.NewUserRealm(testutils.TestAddress("alice")))
+	id, err := Register(cross(cur), "direct only")
+	if err != nil {
+		t.Fatal(err)
+	}
+	testing.SetRealm(testing.NewCodeRealm("gno.land/r/attacker/forwarder"))
+	if _, err := Register(cross(cur), "forwarded"); err == nil {
+		t.Fatal("cross-realm registration accepted")
+	}
+	if Publish(cross(cur), id, "v1", "gno.land/r/a/b", "https://example.org", "note") == nil || Retire(cross(cur), id) == nil || Replace(cross(cur), id, id) == nil {
+		t.Fatal("cross-realm mutation accepted")
+	}
+}
+
 func TestNoticeFieldBounds(cur realm, t *testing.T) {
 	projects = nil
 	testing.SetRealm(testing.NewUserRealm(testutils.TestAddress("alice")))

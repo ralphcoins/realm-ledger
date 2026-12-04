@@ -31,8 +31,9 @@ seed() {
   output=$(call -func Publish -args "$id" -args "demo-v1" -args "$REALM" \
     -args "https://github.com/ralphcoins/realm-ledger" -args "$note")
   printf '%s\n' "$output" >&2
-  if ! grep -q 'OK!' <<< "$output"; then
-    echo "Could not confirm publication; inspect project $id before retrying." >&2
+  if ! grep -q 'OK!' <<< "$output" || ! gnokey query vm/qrender -remote "$RPC" \
+    -data "$REALM:project/$id" | grep -Fq 'demo-v1'; then
+    echo "Could not confirm the notice in rendered chain state; inspect project $id before retrying." >&2
     exit 1
   fi
   echo "Example project $id created."
