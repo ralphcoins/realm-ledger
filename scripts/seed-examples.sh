@@ -24,7 +24,7 @@ seed() {
   output=$(call -func Register -args "$name")
   printf '%s\n' "$output" >&2
   id=$(printf '%s\n' "$output" | sed -nE 's/.*\(([0-9]+) int\).*/\1/p' | head -n 1)
-  if [[ -z "$id" ]] || ! grep -q 'OK!' <<< "$output"; then
+  if [[ ! "$id" =~ ^[1-9][0-9]*$ ]] || ! grep -q 'OK!' <<< "$output"; then
     echo "Could not confirm registration; stop and inspect chain state before retrying." >&2
     exit 1
   fi
