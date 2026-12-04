@@ -7,7 +7,7 @@ OLD_ID=${OLD_ID:?Set OLD_ID to the ID of the example project to retire}
 echo "Retires example project $OLD_ID and links a fictional successor. Permanent; not idempotent." >&2
 register "EXAMPLE: Oak Library 2"
 NEW_ID=$REGISTERED_ID
-publish "$NEW_ID" demo-v2 "Example only: successor to the Oak Library example; not a real migration."
+publish "$NEW_ID" demo-v2 "Example only: successor to the Oak Library example; not a real migration." gno.land/r/example/oaklibrary2 https://example.org/oak-library/demo-v2
 
 output=$(call -func Retire -args "$OLD_ID")
 printf '%s\n' "$output" >&2

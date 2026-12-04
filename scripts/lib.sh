@@ -1,6 +1,6 @@
 # Shared helpers for the example scripts. Sourced, not executed.
 
-REALM=${REALM:-gno.land/r/g1yp70lryjytgqsn42fqq6d92l0p3l2lh43kqh5e/realmledger/v1}
+REALM=${REALM:-gno.land/r/g1yp70lryjytgqsn42fqq6d92l0p3l2lh43kqh5e/realmledger/v2}
 RPC=https://rpc.onyx.testnets.gno.land:443
 KEY=${KEY:?Set KEY to your testnet-only gnokey name}
 HOME_DIR=${GNOKEY_HOME:?Set GNOKEY_HOME to your testnet-only keybase directory}
@@ -41,12 +41,14 @@ register() {
   REGISTERED_ID=$id
 }
 
+# publish ID VERSION NOTE [REALM_PATH [SOURCE_URL]]
+# Without the optional arguments the notice points at this realm and its repository.
 publish() {
-  local id=$1 version=$2 note=$3 output
-  output=$(call -func Publish -args "$id" -args "$version" -args "$REALM" \
-    -args "https://github.com/ralphcoins/realm-ledger" -args "$note")
+  local id=$1 version=$2 note=$3 target=${4:-$REALM} source=${5:-https://github.com/ralphcoins/realm-ledger} output
+  output=$(call -func Publish -args "$id" -args "$version" -args "$target" \
+    -args "$source" -args "$note")
   printf '%s\n' "$output" >&2
-  if ! grep -q 'OK!' <<< "$output" || ! render_contains "project/$id" "`$version`"; then
+  if ! grep -q 'OK!' <<< "$output" || ! render_contains "project/$id" "\`$version\`"; then
     echo "Could not confirm the notice in rendered chain state; inspect project $id before retrying." >&2
     exit 1
   fi
