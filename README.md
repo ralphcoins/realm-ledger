@@ -8,7 +8,7 @@ The registry is limited to 500 projects, 50 notices per project and ten projects
 
 ## Read the registry
 
-Testnet realm: https://onyx.testnets.gno.land/r/g1yp70lryjytgqsn42fqq6d92l0p3l2lh43kqh5e/realmledger. The index links to projects and pages. Each project shows its publisher, newest notices first, and retirement status.
+Planned testnet realm (deployment pending): https://onyx.testnets.gno.land/r/g1yp70lryjytgqsn42fqq6d92l0p3l2lh43kqh5e/realmledger. The index links to projects and pages. Each project shows its publisher, newest notices first, and retirement status.
 
 ## Run tests from source
 

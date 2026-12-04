@@ -1,6 +1,7 @@
 package realmledger
 
 import (
+	"strconv"
 	"strings"
 	"testing"
 
@@ -44,6 +45,27 @@ func TestLifecycle(cur realm, t *testing.T) {
 	}
 	if !strings.Contains(Render("project/1"), "Retired") || !strings.Contains(Render("project/1"), "initial") {
 		t.Fatal("retirement hid history")
+	}
+}
+
+func TestPaginationAndLimits(cur realm, t *testing.T) {
+	projects = nil
+	testing.SetRealm(testing.NewUserRealm(testutils.TestAddress("alice")))
+	for i := 0; i < 11; i++ {
+		if _, err := Register(cross(cur), "Project "+strconv.Itoa(i)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if !strings.Contains(Render("0"), "Next page") || !strings.Contains(Render("1"), "Previous page") || !strings.Contains(Render("1"), "`Project 10`") || strings.Contains(Render("0"), "`Project 10`") {
+		t.Fatal("incorrect index pagination")
+	}
+	for i := 0; i < 50; i++ {
+		if err := Publish(cross(cur), 1, strconv.Itoa(i), "gno.land/r/example/app", "https://example.org", "release"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if Publish(cross(cur), 1, "overflow", "gno.land/r/example/app", "https://example.org", "release") == nil {
+		t.Fatal("notice limit not enforced")
 	}
 }
 
